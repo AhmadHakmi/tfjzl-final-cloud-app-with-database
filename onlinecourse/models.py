@@ -95,9 +95,47 @@ class Enrollment(models.Model):
     rating = models.FloatField(default=5.0)
 
 
+# Question model
+# One course could have multiple questions
+class Question(models.Model):
+    course = models.ForeignKey(Course, on_delete=models.CASCADE)
+    content = models.CharField(max_length=200)
+    grade = models.IntegerField(default=50)
+
+    def __str__(self):
+        return "Question: " + self.content
+
+    # The learner gets the score only if the selected choices of this question
+    # are exactly its correct choices: none missed and no wrong one selected
+    def is_get_score(self, selected_ids):
+        correct_ids = set()
+        selected_question_ids = set()
+        for choice in self.choice_set.all():
+            if choice.is_correct:
+                correct_ids.add(choice.id)
+            if choice.id in selected_ids:
+                selected_question_ids.add(choice.id)
+        return bool(correct_ids) and selected_question_ids == correct_ids
+
+
+# Choice model
+# One question could have multiple choices
+class Choice(models.Model):
+    question = models.ForeignKey(Question, on_delete=models.CASCADE)
+    content = models.CharField(max_length=200)
+    is_correct = models.BooleanField(default=False)
+
+    def __str__(self):
+        return self.content
+
+
+# Submission model
 # One enrollment could have multiple submission
 # One submission could have multiple choices
 # One choice could belong to multiple submissions
-#class Submission(models.Model):
-#    enrollment = models.ForeignKey(Enrollment, on_delete=models.CASCADE)
-#    choices = models.ManyToManyField(Choice)
+class Submission(models.Model):
+    enrollment = models.ForeignKey(Enrollment, on_delete=models.CASCADE)
+    choices = models.ManyToManyField(Choice)
+
+    def __str__(self):
+        return "Submission " + str(self.id) + " by " + self.enrollment.user.username
